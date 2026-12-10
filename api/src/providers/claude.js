@@ -1,79 +1,47 @@
-import { config as defaultConfig } from '../config.js';
-import { step, skip } from '../lib/http.js';
-import { callValidacao } from '../providers/validacao.js';
-import { locateAndSearch } from '../providers/places.js';
-import { summarizeRisk as summarizeClaude } from '../providers/claude.js'; // Alterado para Claude
+import { config } from '../config.js';
 
-const defaultDeps = {
-  validacao: callValidacao,
-  places: locateAndSearch,
-   claude: summarizeClaude, // Agora usando explicitamente o provedor Claude
-};
+export async function summarizeRisk(lead, { signal }) {
+  const apiKey = process.env.CLAUDE_API_KEY;
+  const model = process.env.CLAUDE_MODEL || 'claude-haiku-5-5';
 
-export async function orchestrate(id, { deps = defaultDeps, config = defaultConfig } = {}) {
-  const t0 = Date.now();
-  const ctrl = new AbortController();
-  const timer = setTimeout(
-    () => ctrl.abort(new DOMException('prazo global esgotado', 'TimeoutError')),
-    config.deadlineMs,
-  );
-  const { signal } = ctrl;
+  if (!apiKey) throw new Error('CLAUDE_API_KEY não configurada');
 
+  const prompt = `Analise os seguintes dados de exposição de identidade e retorne um JSON estrito:
+  Dados: ${JSON.stringify(lead)}
+  
+  O JSON deve conter:
+  - nivelRisco: "baixo", "médio" ou "alto"
+  - pontuacao: 0 a 100
+  - resumo: frase curta sobre a exposição
+  - sinais: array de strings com pontos críticos
+  - recomendacao: ação sugerida`;
+
+  const response = await fetch('https://api.anthropic.com/v1/messages', {
+    method: 'POST',
+    headers: {
+      'x-api-key': apiKey,
+      'anthropic-version': '2023-06-01',
+      'content-type': 'application/json',
+    },
+    signal,
+    body: JSON.stringify({
+      model: model,
+      max_tokens: 450,
+      messages: [{ role: 'user', content: prompt }],
+    }),
+  });
+
+  if (!response.ok) {
+    const err = await response.text();
+    throw new Error(`Erro Claude API: ${response.status} - ${err}`);
+  }
+
+  const data = await response.json();
+  const text = data.content[0].text;
+  
   try {
-    const validacao = await step('validacao', () => deps.validacao(id, { signal }), signal);
-    const lead = validacao.value?.lead ?? null;
-
-    const [places, risco] = await Promise.all([
-      step(
-        'places',
-        async () => {
-          if (!config.places.key) return skip('GOOGLE_PLACES_API_KEY não configurada');
-          if (!lead) return skip('validação sem dados');
-          if (!lead.coordenadas && !lead.enderecoTexto) return skip('lead sem endereço ou coordenadas');
-          return (await deps.places(lead, { signal })) ?? skip('endereço não localizado pelo Google');
-        },
-        signal,
-      ),
-      step(
-         'claude', // Chave atualizada para refletir o provedor real
-        async () => {
-          if (!process.env.CLAUDE_API_KEY) return skip('CLAUDE_API_KEY não configurada');
-          if (!lead) return skip('validação sem dados');
-          const { foto, coordenadas, ...dadosParaIa } = lead;
-           return deps.claude({ ...dadosParaIa, temFoto: Boolean(foto) }, { signal });
-        },
-        signal,
-      ),
-    ]);
-
-    const fontes = Object.fromEntries(
-      [validacao, places, risco].map(({ name, status, ms, erro, motivo }) => [name, clean({ status, ms, erro, motivo })]),
-    );
-    const falhas = Object.values(fontes).filter((f) => f.status === 'erro' || f.status === 'tempo_esgotado');
-
-    let leadPublico = null;
-    if (lead) {
-      const { foto, coordenadas, ...resto } = lead;
-      leadPublico = resto;
-    }
-
-    return {
-      ok: validacao.status === 'ok',
-      parcial: falhas.length > 0,
-      id,
-      geradoEm: new Date().toISOString(),
-      duracaoMs: Date.now() - t0,
-      foto: lead?.foto ?? null,
-      lead: leadPublico,
-      localizacao: places.value ?? null,
-      risco: risco.value ?? null,
-      fontes,
-      dadosValidacao: validacao.value?.bruto ?? null,
-    };
-  } finally {
-    clearTimeout(timer);
-    if (!signal.aborted) ctrl.abort();
+    return JSON.parse(text);
+  } catch (e) {
+    throw new Error('IA retornou formato inválido');
   }
 }
-
-const clean = (o) => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined));
