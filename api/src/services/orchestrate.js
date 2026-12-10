@@ -7,7 +7,7 @@ import { summarizeRisk as summarizeClaude } from '../providers/claude.js'; // Al
 const defaultDeps = {
   validacao: callValidacao,
   places: locateAndSearch,
-  openai: summarizeClaude, // Mantemos o nome 'openai' aqui para não quebrar o resto do sistema, mas usamos a função do Claude
+   claude: summarizeClaude, // Agora usando explicitamente o provedor Claude
 };
 
 export async function orchestrate(id, { deps = defaultDeps, config = defaultConfig } = {}) {
@@ -35,12 +35,12 @@ export async function orchestrate(id, { deps = defaultDeps, config = defaultConf
         signal,
       ),
       step(
-        'openai', // Mantemos a chave como 'openai' para compatibilidade com o front
+         'claude', // Chave atualizada para refletir o provedor real
         async () => {
           if (!process.env.CLAUDE_API_KEY) return skip('CLAUDE_API_KEY não configurada');
           if (!lead) return skip('validação sem dados');
           const { foto, coordenadas, ...dadosParaIa } = lead;
-          return deps.openai({ ...dadosParaIa, temFoto: Boolean(foto) }, { signal });
+           return deps.claude({ ...dadosParaIa, temFoto: Boolean(foto) }, { signal });
         },
         signal,
       ),
