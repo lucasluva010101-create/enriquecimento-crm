@@ -5,7 +5,7 @@ import FormAcesso from './componentes/FormAcesso';
 
 export default async function Home({ searchParams }) {
 
-  if (await emailDaSessao()) redirect('/painel');
+
   const params = await searchParams;
   const erro = params.erro;
 
