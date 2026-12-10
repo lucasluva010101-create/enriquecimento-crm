@@ -20,7 +20,6 @@ export async function orchestrate(id, { deps = defaultDeps, config = defaultConf
   const { signal } = ctrl;
 
   try {
-    // PASSO 1: Validação Base (Obrigatória para pegar o lead e o CEP)
     const validacao = await step('validacao', () => deps.validacao(id, { signal }), signal);
     const lead = validacao.value?.lead ?? null;
 
@@ -28,8 +27,6 @@ export async function orchestrate(id, { deps = defaultDeps, config = defaultConf
       return { ok: false, id, fontes: { validacao: { status: 'nao_encontrado' } }, duracaoMs: Date.now() - t0 };
     }
 
-    // PASSO 2: Ataque Simultâneo (Dossiê Completo)
-    // Disparamos Google, Claude e todas as rotas de impacto da Hexys ao mesmo tempo
     const [places, risco, extras] = await Promise.all([
       step(
         'places',
@@ -44,8 +41,7 @@ export async function orchestrate(id, { deps = defaultDeps, config = defaultConf
         'claude',
         async () => {
           if (!config.claude?.key) return skip('CLAUDE_API_KEY não configurada');
-          
-          // Esperamos os extras terminarem para a IA analisar tudo (opcional, mas melhoraconst { foto, coordenadas, ...dadosParaIa } = lead;
+          const { foto, coordenadas, ...dadosParaIa } = lead;
           return deps.claude({ ...dadosParaIa, temFoto: Boolean(foto) }, { signal });
         },
         signal,
@@ -66,7 +62,13 @@ export async function orchestrate(id, { deps = defaultDeps, config = defaultConf
            ];
 
           const results = await Promise.allSettled(
-            rotas.map(r => fetch(r.url, { headers: { 'Authorization': `Bearer ${apiKey}` } }).then(res => res.json()))
+            rotas.map(r => fetch(r.url, { 
+              headers: { 
+                'x-api-key': apiKey, 
+                'Authorization': `Bearer ${apiKey}`, 
+                'Content-Type': 'application/json' 
+              } 
+            }).then(res => res.json()))
           );
 
           return results.reduce((acc, res, i) => {
