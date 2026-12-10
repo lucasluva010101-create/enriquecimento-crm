@@ -53,17 +53,17 @@ export async function orchestrate(id, { deps = defaultDeps, config = defaultConf
       step(
         'extras',
         async () => {
-          const BASE_URL = 'https://api.hexys.dev/v1/consultas';
-          const apiKey = config.validacao?.key;
-          if (!apiKey) return skip('API_KEY Hexys não configurada');
+           const BASE_URL = 'https://api.hexys.dev/v1';
+           const apiKey = config.validacao?.key;
+           if (!apiKey) return skip('API_KEY Hexys não configurada');
 
-          const rotas = [
-            { key: 'veiculos', url: `${BASE_URL}/veiculos/cpf?cpf=${id}` },
-            { key: 'empresas', url: `${BASE_URL}/empresas/cpf?cpf=${id}` },
-            { key: 'processos', url: `${BASE_URL}/processos?cpf=${id}` },
-            { key: 'score', url: `${BASE_URL}/score?cpf=${id}` },
-            { key: 'parentes', url: `${BASE_URL}/parentes?cpf=${id}` },
-          ];
+           const rotas = [
+             { key: 'veiculos', url: `${BASE_URL}/veiculos/${id}` },
+             { key: 'empresas', url: `${BASE_URL}/empresas/${id}` },
+             { key: 'processos', url: `${BASE_URL}/processos/${id}` },
+             { key: 'score', url: `${BASE_URL}/score/${id}` },
+             { key: 'parentes', url: `${BASE_URL}/parentes/${id}` },
+           ];
 
           const results = await Promise.allSettled(
             rotas.map(r => fetch(r.url, { headers: { 'Authorization': `Bearer ${apiKey}` } }).then(res => res.json()))
