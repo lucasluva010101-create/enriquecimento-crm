@@ -1,7 +1,7 @@
 // Componente visual puro: recebe o JSON da rota /api/validate e desenha o painel.
 //   <Dashboard dados={json} assinante={false} />
 // Server Component: o que está bloqueado (assinante=false) não é enviado ao navegador.
-import { Perfil, CardRisco, CardMapa, CardCheckout, CardErro } from '../painel/cards';
+import { Perfil, CardRisco, CardMapa, CardCheckout, CardErro, CardDocumentos, CardRawData } from '../painel/cards';
 
 const rotuloFonte = { validacao: 'Base cadastral', places: 'Google Maps', claude: 'Análise por IA', openai: 'Análise por IA' };
 const rotuloStatus = { ok: 'ok', pulado: 'indisponível', erro: 'falhou', tempo_esgotado: 'demorou', nao_encontrado: 'sem registro' };
@@ -17,11 +17,21 @@ export default function Dashboard({ dados, assinante = false }) {
       )}
       <div className="grade">
         <div className="col">
+          {/* 1. Perfil Principal */}
           <Perfil d={d} />
+          
+          {/* 2. Evidências Documentais (Abaixo do Perfil para impacto imediato) */}
+          <CardDocumentos d={d} assinante={assinante} />
+          
+          {/* 3. Prova Técnica / Terminal (No final da coluna esquerda) */}
+          <CardRawData d={d} assinante={assinante} />
         </div>
         <div className="col">
+          {/* 4. Análise de Risco e Checkout */}
           <CardRisco risco={d.risco} assinante={assinante} />
           {!assinante && <CardCheckout risco={d.risco} />}
+          
+          {/* 5. Localização */}
           <CardMapa loc={d.localizacao} assinante={assinante} />
         </div>
       </div>
