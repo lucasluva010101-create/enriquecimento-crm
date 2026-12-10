@@ -2,12 +2,12 @@ import { config as defaultConfig } from '../config.js';
 import { step, skip } from '../lib/http.js';
 import { callValidacao } from '../providers/validacao.js';
 import { locateAndSearch } from '../providers/places.js';
-import { summarizeRisk as summarizeClaude } from '../providers/claude.js'; // Alterado para Claude
+import { summarizeRisk } from '../providers/claude.js';
 
 const defaultDeps = {
   validacao: callValidacao,
   places: locateAndSearch,
-   claude: summarizeClaude, // Agora usando explicitamente o provedor Claude
+   claude: summarizeRisk,
 };
 
 export async function orchestrate(id, { deps = defaultDeps, config = defaultConfig } = {}) {
@@ -35,9 +35,9 @@ export async function orchestrate(id, { deps = defaultDeps, config = defaultConf
         signal,
       ),
       step(
-         'claude', // Chave atualizada para refletir o provedor real
+         'claude',
         async () => {
-          if (!process.env.CLAUDE_API_KEY) return skip('CLAUDE_API_KEY não configurada');
+          if (!config.claude?.key) return skip('CLAUDE_API_KEY não configurada');
           if (!lead) return skip('validação sem dados');
           const { foto, coordenadas, ...dadosParaIa } = lead;
            return deps.claude({ ...dadosParaIa, temFoto: Boolean(foto) }, { signal });

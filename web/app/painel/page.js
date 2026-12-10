@@ -1,6 +1,6 @@
 import { Suspense } from 'react';
 import { redirect } from 'next/navigation';
-import { emailDaSessao } from '@/lib/sessao';
+import { exigirAdmin } from '@/lib/sessao';
 import { consultarTitular } from '@/lib/backend';
 import { DEMOS, demoLigado } from '@/lib/demo';
 import Topo from '../componentes/Topo';
@@ -10,37 +10,36 @@ import { Carregando } from './cards';
 export const dynamic = 'force-dynamic';
 
 export default async function Painel({ searchParams }) {
-  const params = await searchParams;
-  const demo = params.demo;
-  const id = params.id;
-  const dadosDemo = demoLigado() && demo ? DEMOS[demo] : null;
+  // Checagem no servidor: sem sessão de admin, nada abaixo roda.
+  const usuario = await exigirAdmin();
 
-  // Se for busca direta por ID, usamos o ID. Se não, usamos a sessão.
-  const identificador = id || (await emailDaSessao());
-  
-  if (!identificador) redirect('/');
+  const params = await searchParams;
+  const dadosDemo = demoLigado() && typeof params.demo === 'string' ? DEMOS[params.demo] : null;
+  const id = typeof params.id === 'string' ? params.id.trim() : '';
+
+  if (!dadosDemo && (id.length < 3 || id.length > 120)) redirect('/');
+  const rotulo = dadosDemo ? 'cadastro fictício' : id;
 
   return (
     <>
-      <Topo email={identificador} />
+      <Topo usuario={usuario} />
       <main className="painel">
         <div className="painel-cab">
           <div>
             <h1>Relatório de exposição de identidade</h1>
-            <p>Análise das informações ligadas a <b>{identificador}</b>{dadosDemo && ' · modo demonstração (dados fictícios)'}</p>
+            <p>Análise das informações ligadas a <b>{rotulo}</b>{dadosDemo && ' · modo demonstração (dados fictícios)'}</p>
           </div>
+          <a className="btn-sair" href="/">Nova consulta</a>
         </div>
         <Suspense fallback={<Carregando />}>
-          <Relatorio id={identificador} dadosDemo={dadosDemo} />
+          <Relatorio id={id} dadosDemo={dadosDemo} usuario={usuario} />
         </Suspense>
       </main>
     </>
   );
 }
 
-async function Relatorio({ id, dadosDemo }) {
-  // Agora ele busca pelo ID real enviado na URL, não mais pelo e-mail fixo da sessão
-  const dados = dadosDemo ?? (await consultarTitular(id));
-  
-  return <Dashboard dados={dados} assinante={false} />;
+async function Relatorio({ id, dadosDemo, usuario }) {
+  const dados = dadosDemo ?? (await consultarTitular(id, usuario));
+  return <Dashboard dados={dados} assinante />;
 }

@@ -62,9 +62,14 @@ npm test
 
 ## Front na Vercel
 
-Copie `integracao-vercel/app/api/validate/route.js` para o projeto Next. Na Vercel, configure
-`BACKEND_URL` (a URL acima) e `BACKEND_API_KEY` (o mesmo valor de `API_KEYS`). O navegador chama
-`/api/validate` do próprio site, e a chave fica só no servidor. Proteja essa rota com o login do painel.
+O site inteiro fica atrás de **um único login de administrador** (sem cadastro público). Variáveis na Vercel:
+
+- `ADMIN_USER`: nome do usuário admin.
+- `ADMIN_PASSWORD_HASH`: gere com `cd web; npm run hash-senha` (a senha nunca fica no ambiente, só o hash scrypt). Trocar o hash derruba as sessões abertas.
+- `SESSION_SECRET`: 32+ caracteres aleatórios.
+- `BACKEND_URL` e `BACKEND_API_KEY` (o mesmo valor de `API_KEYS` no Railway).
+
+Cada página checa a sessão no servidor (`exigirAdmin()`); o `proxy.js` só redireciona cedo. Toda consulta gera um log `evt: consulta` com o ID mascarado.
 
 ## Segurança e LGPD (já aplicado)
 

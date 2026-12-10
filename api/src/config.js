@@ -47,12 +47,11 @@ export const config = {
     timeoutMs: num(env.PLACES_TIMEOUT_MS, 6000),
   },
 
-  // 3) OpenAI
-  openai: {
-    key: env.OPENAI_API_KEY || '',
-    baseUrl: (env.OPENAI_BASE_URL || 'https://api.openai.com/v1').replace(/\/$/, ''),
-    model: env.OPENAI_MODEL || 'gpt-4o-mini',
-    timeoutMs: num(env.OPENAI_TIMEOUT_MS, 12000),
+  // 3) Claude (Anthropic): análise de risco
+  claude: {
+    key: env.CLAUDE_API_KEY || '',
+    model: env.CLAUDE_MODEL || 'claude-haiku-5-5',
+    timeoutMs: num(env.CLAUDE_TIMEOUT_MS, 12000),
   },
 
   // Coordenadas são arredondadas antes de ir ao Google e ao front (2 casas ≈ 1,1 km).

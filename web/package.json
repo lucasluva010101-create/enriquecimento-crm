@@ -5,7 +5,8 @@
   "scripts": {
     "dev": "next dev -p 4465",
     "build": "next build",
-    "start": "next start -p 4465"
+    "start": "next start -p 4465",
+    "hash-senha": "node scripts/hash-senha.mjs"
   },
   "dependencies": {
     "next": "^16.5.1",

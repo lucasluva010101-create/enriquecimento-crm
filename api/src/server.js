@@ -1,4 +1,3 @@
-
 import express from 'express';
 import helmet from 'helmet';
 import cors from 'cors';
@@ -28,15 +27,32 @@ app.get('/health', (_req, res) => {
     fontes: {
       validacao: Boolean(config.validacao.url),
       places: Boolean(config.places.key),
-      openai: Boolean(config.openai.key),
+      claude: Boolean(config.claude.key),
     },
   });
 });
 
-app.use('/api', requireApiKey, validateRouter);
+app.use(
+  '/api',
+  rateLimit({ windowMs: 60_000, limit: config.rateLimitPerMin, standardHeaders: 'draft-7', legacyHeaders: false,
+    message: { ok: false, erro: 'muitas requisições, tente em 1 minuto' } }),
+  requireApiKey,
+  validateRouter,
+);
 
-const PORT = config.port || process.env.PORT || 3000;
+app.use((_req, res) => res.status(404).json({ ok: false, erro: 'rota não encontrada' }));
+
+// eslint-disable-next-line no-unused-vars
+app.use((err, _req, res, _next) => {
+  if (err.type === 'entity.parse.failed') return res.status(400).json({ ok: false, erro: 'JSON inválido' });
+  if (err.type === 'entity.too.large') return res.status(413).json({ ok: false, erro: 'corpo grande demais' });
+  console.error('[erro]', err.message);
+  res.status(500).json({ ok: false, erro: 'erro interno' });
+});
+
+const PORT = process.env.PORT || config.port || 3000;
 
 app.listen(PORT, '0.0.0.0', () => {
-  console.log(`Server running on port ${PORT}`);
+  console.log(`[api] ouvindo na porta ${PORT} (${config.isProd ? 'produção' : 'dev'})`);
+  if (!config.apiKeys.length) console.warn('[api] ATENÇÃO: sem API_KEYS — rotas abertas (só em dev).');
 });

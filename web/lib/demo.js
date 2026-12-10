@@ -29,7 +29,7 @@ const base = (nome, iniciais, cor, cidade, uf, lat, lng, risco) => ({
     pontosProximos: pontos,
   },
   risco,
-  fontes: { validacao: { status: 'ok', ms: 1480 }, places: { status: 'ok', ms: 1210 }, openai: { status: 'ok', ms: 1930 } },
+  fontes: { validacao: { status: 'ok', ms: 1480 }, places: { status: 'ok', ms: 1210 }, claude: { status: 'ok', ms: 1930 } },
 });
 
 export const DEMOS = {

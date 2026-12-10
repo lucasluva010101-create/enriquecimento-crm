@@ -3,7 +3,7 @@
 // Server Component: o que está bloqueado (assinante=false) não é enviado ao navegador.
 import { Perfil, CardRisco, CardMapa, CardCheckout, CardErro } from '../painel/cards';
 
-const rotuloFonte = { validacao: 'Base cadastral', places: 'Google Maps', openai: 'Análise por IA' };
+const rotuloFonte = { validacao: 'Base cadastral', places: 'Google Maps', claude: 'Análise por IA', openai: 'Análise por IA' };
 const rotuloStatus = { ok: 'ok', pulado: 'indisponível', erro: 'falhou', tempo_esgotado: 'demorou', nao_encontrado: 'sem registro' };
 
 export default function Dashboard({ dados, assinante = false }) {
@@ -21,7 +21,7 @@ export default function Dashboard({ dados, assinante = false }) {
         </div>
         <div className="col">
           <CardRisco risco={d.risco} assinante={assinante} />
-          <CardCheckout risco={d.risco} />
+          {!assinante && <CardCheckout risco={d.risco} />}
           <CardMapa loc={d.localizacao} assinante={assinante} />
         </div>
       </div>

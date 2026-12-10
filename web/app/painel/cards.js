@@ -187,12 +187,18 @@ export function CardErro({ d }) {
   return (
     <section className="card risco baixo" style={{ maxWidth: 720 }}>
       <span className="risco-rotulo">{semRegistro ? '✓ Nada encontrado' : '● Serviço indisponível'}</span>
-      <h2>{semRegistro ? 'Não encontramos registros ligados ao seu e-mail' : 'Não conseguimos concluir a verificação agora'}</h2>
+      <h2>{semRegistro ? 'Não encontramos registros para esse identificador' : 'Não conseguimos concluir a verificação agora'}</h2>
       <p className="resumo">
         {semRegistro
-          ? 'Isso é um bom sinal: seu e-mail não aparece nas bases consultadas.'
+          ? 'Isso é um bom sinal: o identificador não aparece nas bases consultadas.'
           : 'Tente de novo em alguns minutos. Se persistir, fale com o suporte.'}
       </p>
+      {!semRegistro && (d.erro || d.fontes?.validacao) && (
+        <p className="miudo" style={{ marginTop: 12 }}>
+          Detalhe técnico: {d.erro || d.fontes.validacao.erro || d.fontes.validacao.motivo || d.fontes.validacao.status}
+          {d.httpStatus ? ` (HTTP ${d.httpStatus})` : ''}
+        </p>
+      )}
     </section>
   );
 }

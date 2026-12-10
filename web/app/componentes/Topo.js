@@ -9,16 +9,16 @@ export function Escudo({ size = 18 }) {
   );
 }
 
-export default function Topo({ email }) {
+export default function Topo({ usuario }) {
   return (
     <header className="topo">
-      <a className="logo" href={email ? '/painel' : '/'}>
+      <a className="logo" href="/">
         <span className="logo-escudo"><Escudo /></span>
         {marca}
       </a>
-      {email && (
+      {usuario && (
         <div className="topo-dir">
-          <span className="selo-verificado">● {email}</span>
+          <span className="selo-verificado">● {usuario}</span>
           <form action="/sair" method="post">
             <button className="btn-sair" type="submit">Sair</button>
           </form>
