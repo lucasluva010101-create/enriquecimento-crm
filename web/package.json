@@ -1,0 +1,16 @@
+{
+  "name": "enriquecimento-crm-web",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev -p 4465",
+    "build": "next build",
+    "start": "next start -p 4465"
+  },
+  "dependencies": {
+    "next": "^16.5.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "server-only": "^0.0.1"
+  }
+}

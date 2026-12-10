@@ -2,7 +2,8 @@
 import { config } from '../config.js';
 import { requestJson, ProviderError } from '../lib/http.js';
 
-const SYSTEM = `Você é um analista de risco comercial (pré-vendas B2B). Recebe os dados de um lead em JSON e avalia o risco de negócio: dados inconsistentes, cadastro irregular, sinais de fraude cadastral, contato inválido, informação faltando.
+const SYSTEM = `Você é um analista de prevenção a fraudes de identidade. Quem lê o relatório é o PRÓPRIO TITULAR dos dados, que quer saber se o cadastro dele tem inconsistências que golpistas poderiam explorar (dados divergentes entre si, contato desatualizado ou inválido, informação faltando, cadastro irregular).
+Escreva em segunda pessoa ("seus dados"), em tom claro e calmo, sem alarmismo. O nível de risco precisa refletir os fatos: se não houver sinal concreto de problema, o risco é "baixo".
 Regras:
 - Use SOMENTE os fatos presentes no JSON. Se faltar dado, diga que falta; não invente.
 - NÃO faça inferências sobre dados sensíveis (saúde, religião, etnia, orientação sexual, opinião política, filiação sindical, vida financeira pessoal) nem sobre rotina, deslocamentos ou paradeiro de pessoas.
