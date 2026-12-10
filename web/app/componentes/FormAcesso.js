@@ -1,37 +1,39 @@
 'use client';
 import { useState } from 'react';
+import { useRouter } from 'next/navigation';
 
 export default function FormAcesso() {
   const [estado, setEstado] = useState({ tipo: 'livre' });
+  const router = useRouter();
 
   async function enviar(e) {
     e.preventDefault();
-    const email = new FormData(e.currentTarget).get('email');
+    const id = new FormData(e.currentTarget).get('email'); // Pegamos o valor do input
     setEstado({ tipo: 'enviando' });
+    
     try {
-      const r = await fetch('/api/acesso', {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ email }),
-      });
-      const d = await r.json();
-      setEstado(d.ok ? { tipo: 'ok', email } : { tipo: 'erro', msg: d.erro || 'Não foi possível enviar.' });
+      // Não precisamos mais de API de acesso, vamos direto para o painel com o ID
+      router.push(`/painel?id=${encodeURIComponent(id)}`);
     } catch {
-      setEstado({ tipo: 'erro', msg: 'Sem conexão. Tente de novo.' });
+      setEstado({ tipo: 'erro', msg: 'Erro ao redirecionar. Tente de novo.' });
     }
   }
 
   return (
     <form onSubmit={enviar}>
-      <input className="campo" type="email" name="email" required autoComplete="email" placeholder="voce@email.com" aria-label="Seu e-mail" />
+      <input 
+        className="campo" 
+        type="text" 
+        name="email" 
+        required 
+        placeholder="CPF, E-mail ou ID" 
+        aria-label="Identificador do titular" 
+      />
       <button className="btn-primario" disabled={estado.tipo === 'enviando'}>
-        {estado.tipo === 'enviando' ? 'Enviando…' : 'Receber link de acesso'}
+        {estado.tipo === 'enviando' ? 'Consultando…' : 'Consultar Dados'}
       </button>
-      {estado.tipo === 'ok' && (
-        <div className="aviso ok">Pronto! Abra o e-mail enviado para <b>{estado.email}</b> e clique em “Abrir meu relatório”.</div>
-      )}
       {estado.tipo === 'erro' && <div className="aviso erro">{estado.msg}</div>}
-      <p className="miudo">Ao continuar, você autoriza a consulta dos dados ligados ao seu próprio e-mail para fins de prevenção a fraude (LGPD, art. 7º, I).</p>
+      <p className="miudo">Ao continuar, você autoriza a consulta dos dados para fins de prevenção a fraude (LGPD, art. 7º, I).</p>
     </form>
   );
 }
