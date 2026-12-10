@@ -1,23 +1,30 @@
-// Cards do painel (Server Components: o que está bloqueado nem chega ao navegador).
+// Cards do painel (Server Components)
 const checkoutUrl = process.env.NEXT_PUBLIC_CHECKOUT_URL || '/assinar';
 const preco = process.env.NEXT_PUBLIC_PRECO || '';
 
 const TITULO = {
-  alto: 'Encontramos inconsistências que indicam risco de fraude',
-  medio: 'Seus dados têm pontos de atenção',
-  baixo: 'Nenhuma inconsistência relevante encontrada',
+  alto: 'Inconsistências críticas detectadas no cadastro',
+  medio: 'Pontos de atenção identificados na análise',
+  baixo: 'Cadastro em conformidade com as bases',
 };
-const ROTULO = { alto: '⚠ Alerta · risco alto', medio: '● Atenção · risco médio', baixo: '✓ Seguro · risco baixo' };
+const ROTULO = { alto: '⚠ Alerta · Risco Alto', medio: '● Atenção · Risco Médio', baixo: '✓ Seguro · Risco Baixo' };
 const COR = { alto: '#fb7185', medio: '#fbbf24', baixo: '#34d399' };
 
 export function Perfil({ d }) {
   const l = d.lead || {};
   const inicial = (l.nome || '?').trim().charAt(0).toUpperCase();
+  
+  // Expandido para incluir dados de enriquecimento da Hexys
   const linhas = [
+    ['Nome Completo', l.nome],
+    ['CPF/ID', d.id],
     ['E-mail', l.email],
     ['Telefone', l.telefone],
-    ['Cidade', l.cidade ? `${l.cidade}${l.uf ? ' / ' + l.uf : ''}` : null],
-    ['Cadastro', l.status],
+    ['Mãe', l.nome_mae || l.mother],
+    ['CNH/NIS', l.cnh || l.nis],
+    ['Nascimento', l.nascimento || l.birthdate],
+    ['Cidade/UF', l.cidade ? `${l.cidade}${l.uf ? ' / ' + l.uf : ''}` : null],
+    ['Status Base', l.status],
     ['Empresa', l.empresa],
     ['Cargo', l.cargo],
   ].filter(([, v]) => v);
@@ -26,17 +33,16 @@ export function Perfil({ d }) {
     <section className="card perfil">
       <div className="foto-moldura">
         {d.foto ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={d.foto} alt="Sua foto encontrada no cadastro" referrerPolicy="no-referrer" />
+          <img src={d.foto} alt="Foto do alvo extraída da base" referrerPolicy="no-referrer" />
         ) : (
           <div className="foto-vazia">{inicial}</div>
         )}
-        <span className="foto-selo" title="Titular verificado">
+        <span className="foto-selo" title="Identidade Validada">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="m5 12.5 4.5 4.5L19 7.5" stroke="#04150a" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" /></svg>
         </span>
       </div>
-      <h2>{l.nome || 'Titular'}</h2>
-      <p className="sub">Titular verificado por e-mail</p>
+      <h2>{l.nome || 'Alvo Não Identificado'}</h2>
+      <p className="sub">Identidade validada via base de dados</p>
       <ul className="dados">
         {linhas.map(([k, v]) => (
           <li key={k}><span>{k}</span><span>{String(v)}</span></li>
@@ -46,9 +52,68 @@ export function Perfil({ d }) {
   );
 }
 
+// NOVO: Componente para exibir fotos de documentos (CNH, RG, etc)
+export function CardDocumentos({ d, assinante }) {
+  const docs = d.documentos || []; // Espera um array de URLs
+  if (docs.length === 0) return null;
+
+  const visiveis = assinante ? docs : docs.slice(0, 1);
+  const ocultos = docs.length - visiveis.length;
+
+  return (
+    <section className="card documentos">
+      <div className="card-cab">
+        <h3>Evidências Documentais</h3>
+        <span className="badge">Base Hexys</span>
+      </div>
+      <div className="galeria-docs">
+        {visiveis.map((url, i) => (
+          <div key={i} className="doc-item">
+            <img src={url} alt={`Documento ${i+1}`} referrerPolicy="no-referrer" />
+          </div>
+        ))}
+        {ocultos > 0 && (
+          <div className="doc-bloqueado">
+            <span className="lock">🔒</span>
+            <p>+{ocultos} documento(s) no relatório completo</p>
+          </div>
+        )}
+      </div>
+    </section>
+  );
+}
+
+// NOVO: Componente de Terminal para mostrar o JSON bruto da API
+export function CardRawData({ d, assinante }) {
+  if (!d.dadosValidacao) return null;
+  
+  const raw = typeof d.dadosValidacao === 'string' 
+    ? d.dadosValidacao 
+    : JSON.stringify(d.dadosValidacao, null, 2);
+
+  const conteudo = assinante ? raw : raw.substring(0, 150) + '... [DADOS CRIPTOGRAFADOS]';
+
+  return (
+    <section className="card terminal">
+      <div className="term-topo">
+        <span className="term-label">RESPONSE_RAW_DATA</span>
+        <div className="term-dots">
+          <span className="dot red" /> <span className="dot yellow" /> <span className="dot green" />
+        </div>
+      </div>
+      <pre><code>{conteudo}</code></pre>
+      {!assinante && (
+        <div className="term-overlay">
+          <p>Libere o acesso total para visualizar o log completo da API</p>
+        </div>
+      )}
+    </section>
+  );
+}
+
 function Medidor({ valor, cor }) {
   const v = Math.max(0, Math.min(100, valor ?? 0));
-  const comprimento = Math.PI * 70; // semicírculo r=70
+  const comprimento = Math.PI * 70;
   return (
     <div className="medidor" aria-label={`Pontuação de risco ${v} de 100`}>
       <svg width="170" height="100" viewBox="0 0 170 100">
@@ -137,23 +202,22 @@ export function CardMapa({ loc, assinante }) {
   if (!loc) {
     return (
       <section className="card mapa">
-        <div className="mapa-cab"><h3>Região associada aos seus dados</h3></div>
-        <div className="mapa-vazio">Nenhuma localização associada ao seu cadastro.</div>
+        <div className="mapa-cab"><h3>Região associada ao cadastro</h3></div>
+        <div className="mapa-vazio">Nenhuma localização associada ao cadastro.</div>
       </section>
     );
   }
-  // Embed sem chave (o centro já vem arredondado do back-end: ~1 km).
   const src = `https://www.google.com/maps?q=${Number(loc.lat)},${Number(loc.lng)}&z=14&output=embed&hl=pt-BR`;
   const pontos = loc.pontosProximos || [];
 
   return (
     <section className="card mapa">
       <div className="mapa-cab">
-        <h3>Região associada aos seus dados</h3>
-        <span>Raio aproximado de {loc.precisaoM >= 1000 ? `${(loc.precisaoM / 1000).toFixed(1)} km` : `${loc.precisaoM} m`}</span>
+        <h3>Região associada ao cadastro</h3>
+        <span>Raio aproximado de {loc.precisaoM >= 1000 ? `${(loc.precisaoM / 1000).toFixed(1)} km` : `${loc.precisaoM} m` }</span>
       </div>
       <div className="mapa-quadro">
-        <iframe src={src} title="Mapa da região" referrerPolicy="no-referrer"sandbox="allow-scripts allow-same-origin allow-popups" />
+        <iframe src={src} title="Mapa da região" referrerPolicy="no-referrer" sandbox="allow-scripts allow-same-origin allow-popups" />
         <div className="mapa-raio" aria-hidden="true" />
       </div>
       <div className="mapa-rodape">
@@ -169,7 +233,7 @@ export function CardMapa({ loc, assinante }) {
 export function Carregando() {
   return (
     <>
-      <div className="analisando"><span className="radar" /> Cruzando suas informações com as bases de verificação…</div>
+      <div className="analisando"><span className="radar" /> Cruzando informações com bases de verificação...</div>
       <div className="grade">
         <div className="esqueleto" style={{ height: 520 }} />
         <div className="col">
