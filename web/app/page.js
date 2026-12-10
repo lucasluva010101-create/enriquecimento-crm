@@ -4,8 +4,10 @@ import Topo from './componentes/Topo';
 import FormAcesso from './componentes/FormAcesso';
 
 export default async function Home({ searchParams }) {
+
   if (await emailDaSessao()) redirect('/painel');
-  const { erro } = await searchParams;
+  const params = await searchParams;
+  const erro = params.erro;
 
   return (
     <>
