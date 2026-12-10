@@ -55,7 +55,16 @@ npm test
 
 ## Deploy no Railway
 
-Root Directory `api`, Start `npm start`. As variáveis estão em `.env.example`. Sem `API_KEYS` em produção, a API não sobe (fail-closed).
+- Produção: https://enriquecimento-crm-production.up.railway.app (`/health` é público)
+- GitHub privado `lucasluva010101-create/enriquecimento-crm`. Cada push na `main` faz deploy sozinho.
+- Railway: projeto `enriquecimento-crm` (e22f32c2-…), serviço 7698c9c2-…, Root Directory `/api`, healthcheck `/health`.
+- As variáveis estão em `.env.example`. Sem `API_KEYS` em produção, a API não sobe (fail-closed).
+
+## Front na Vercel
+
+Copie `integracao-vercel/app/api/validate/route.js` para o projeto Next. Na Vercel, configure
+`BACKEND_URL` (a URL acima) e `BACKEND_API_KEY` (o mesmo valor de `API_KEYS`). O navegador chama
+`/api/validate` do próprio site, e a chave fica só no servidor. Proteja essa rota com o login do painel.
 
 ## Segurança e LGPD (já aplicado)
 
